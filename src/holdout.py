@@ -81,12 +81,64 @@ COUNT_STATS = {"passing_tds", "rushing_tds", "receiving_tds", "receptions",
 LOG_PATH = MODELS_DIR / "holdout_log.jsonl"
 SCORE_PATH = MODELS_DIR / "holdout_score.json"
 
+# Room cap (W13 board fix 2026-12-02): within a (team, position) room, a
+# backup's (dc_role_rank>=2) projected points are capped at this fraction of
+# the designated starter's (dc_role_rank==1) points. Encodes "only one starts"
+# — the backups' trailing stats freeze at full-snap values from when they were
+# playing, so the model alone can't separate QB1/QB2 or RB1/RB2 (measured W13:
+# Lock 18.7 > Darnold 17.8; Murray 17.8 > Cousins). 0.5 = a backup typically
+# gets about half the starter's volume. Live-path lineup correction (verified
+# by hand on the live panel), not a trained feature.
+BACKUP_ROOM_CAP = 0.5
+
 
 # --------------------------------------------------------------------------- #
 # Prediction (main model only, count-stats clipped)
 # --------------------------------------------------------------------------- #
 def _clip(v: float, target: str) -> float:
     return 0.0 if (target in COUNT_STATS and v < 0.0) else v
+
+
+def _pts_from_preds(preds: dict) -> float:
+    """Total ESPN-standard points for a stat-prediction dict."""
+    return sum(SCORE.get(k, 0.0) * v for k, v in preds.items())
+
+
+def _apply_room_cap(out: list[dict], role_by_id: dict) -> list[dict]:
+    """Cap each backup's (dc_role_rank>=2) points at BACKUP_ROOM_CAP x the
+    designated starter's (dc_role_rank==1) points in the same (team, position)
+    room, scaling all their stat predictions proportionally (points are a linear
+    combo of stats, so this hits the target exactly). Guarantees the starter
+    ranks above the backup in the same room.
+
+    A room with NO designated starter (the starter was dropped by the
+    eligibility filter, e.g. a returning RB1 who is INA) is left uncapped — the
+    backup is the de facto starter. Players with no depth-chart role (null) are
+    also left uncapped. Live-path lineup correction only; trained features are
+    untouched.
+    """
+    from collections import defaultdict
+    rooms: dict[tuple, list[dict]] = defaultdict(list)
+    for p in out:
+        role = role_by_id.get(p["player_id"])
+        if role is not None and role >= 2:
+            rooms[(p.get("team"), p["position"])].append(p)
+
+    for (team, pos), backups in rooms.items():
+        starter_pts = 0.0
+        for p in out:
+            if (p.get("team") == team and p["position"] == pos
+                    and role_by_id.get(p["player_id"]) == 1):
+                starter_pts = max(starter_pts, _pts_from_preds(p["preds"]))
+        if starter_pts <= 0:
+            continue  # no designated starter in the room -> no cap
+        cap = BACKUP_ROOM_CAP * starter_pts
+        for p in backups:
+            cur = _pts_from_preds(p["preds"])
+            if cur > cap > 0:
+                scale = cap / cur
+                p["preds"] = {k: _clip(v * scale, k) for k, v in p["preds"].items()}
+    return out
 
 
 def _load_payload() -> dict:
@@ -268,7 +320,8 @@ def _build_scheduled_panel(season: int, week: int) -> pl.DataFrame:
     # --- run through the SAME feature pipeline (adds trailing team/opp/NGS/usage)
     feat = F.build_features_from(panel, teams, ngs, usage,
                                  snaps=snaps,
-                                 injuries=F.load_injury_reports(RAW_DIR))
+                                 injuries=F.load_injury_reports(RAW_DIR),
+                                 dc=F.load_depth_chart_roles(RAW_DIR))
 
     # --- keep only the target-week rows of the TARGET SEASON. The prior-season
     #     rows added above (for the bridge) include the prior season's OWN
@@ -278,7 +331,65 @@ def _build_scheduled_panel(season: int, week: int) -> pl.DataFrame:
     #     already consumed them during feature building, so filtering them out
     #     here is a pure log-set fix — the 2026 rows' features are unchanged.
     out = feat.filter((pl.col("week") == week) & (pl.col("season") == season))
+    # Live-slate eligibility: drop players who are non-active on the latest
+    # weekly roster (IR/RES/CUT/DEV/INA/PUP/NFI/...) or officially Out in the
+    # week-W injury report. Runs AFTER build_features_from so injured teammates
+    # still feed _attach_vacated for their healthy co-position players.
+    out = _filter_ineligible_live(out, season, week)
     return out
+
+
+def _filter_ineligible_live(out: pl.DataFrame, season: int, week: int) -> pl.DataFrame:
+    """Drop players who are non-active on the latest weekly roster or officially
+    designated Out on the week-W injury report.
+
+    Applied after ``build_features_from`` so injured players still feed
+    ``_attach_vacated`` during feature computation. Only the live scheduled
+    panel is affected (the played/replay path is untouched). Players MISSING
+    from the roster table are kept (we can't prove they're ineligible).
+    """
+    if out.height == 0:
+        return out
+
+    drop_ids: set[str] = set()
+
+    # 1. Latest weekly roster snapshot at or before `week` (REG only): drop
+    #    explicit non-ACT statuses. Keep players with a null status and players
+    #    absent from the roster table.
+    roster_path = RAW_DIR / "weekly_rosters.parquet"
+    if roster_path.exists():
+        ros = pl.read_parquet(roster_path)
+        if {"season", "week", "gsis_id", "status"} <= set(ros.columns):
+            latest = (
+                ros.filter((pl.col("season") == season)
+                           & (pl.col("week") <= week)
+                           & pl.col("gsis_id").is_not_null()
+                           & ((pl.col("game_type").is_null())
+                              | (pl.col("game_type") == "REG")))
+                .sort(["gsis_id", "week"])
+                .unique(subset=["gsis_id"], keep="last")
+            )
+            non_act = latest.filter(pl.col("status").is_not_null()
+                                    & (pl.col("status") != "ACT"))
+            drop_ids.update(non_act["gsis_id"].to_list())
+
+    # 2. Official week-W injury report: drop players ruled "Out". Keep
+    #    Questionable / Doubtful on the board (they may play).
+    inj_path = RAW_DIR / "injuries.parquet"
+    if inj_path.exists():
+        inj = pl.read_parquet(inj_path)
+        if {"season", "week", "gsis_id", "report_status"} <= set(inj.columns):
+            ruled_out = inj.filter(
+                (pl.col("season").cast(pl.Int64) == season)
+                & (pl.col("week").cast(pl.Int64) == week)
+                & (pl.col("report_status") == "Out")
+                & pl.col("gsis_id").is_not_null()
+            )
+            drop_ids.update(ruled_out["gsis_id"].to_list())
+
+    if not drop_ids:
+        return out
+    return out.filter(~pl.col("player_id").is_in(sorted(drop_ids)))
 
 
 def _target_week_fully_played(sched: pl.DataFrame) -> bool:
@@ -332,6 +443,9 @@ def predict_week(season: int, week: int) -> list[dict]:
         raise SystemExit(f"scheduled panel missing model feature cols: {missing}")
     X = rows.select(feat_cols).fill_null(0.0).to_numpy().astype(np.float32)
     dicts = rows.to_dicts()
+    # depth-chart role per player (1=starter, 2+=backup) for the room cap.
+    role_by_id = {r["player_id"]: r.get("dc_role_rank") for r in dicts
+                  if r.get("dc_role_rank") is not None}
 
     out = []
     for i, r in enumerate(dicts):
@@ -352,7 +466,9 @@ def predict_week(season: int, week: int) -> list[dict]:
             "team": r.get("team"),
             "preds": preds,
         })
-    return out
+    # Live-path lineup correction: cap each backup below the designated starter
+    # in the same (team, position) room (W13 board fix 2026-12-02).
+    return _apply_room_cap(out, role_by_id)
 
 
 # --------------------------------------------------------------------------- #

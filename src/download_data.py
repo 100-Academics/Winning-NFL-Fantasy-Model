@@ -76,6 +76,8 @@ DATASETS: list[Dataset] = [
             "load_snap_counts", {}),
     Dataset("injuries", "injuries.parquet", "context",
             "load_injuries", {}),
+    Dataset("depth_charts", "depth_charts.parquet", "context",
+            "load_depth_charts", {}),
     # --- advanced ---------------------------------------------------------- #
     Dataset("nextgen_passing", "nextgen_passing.parquet", "advanced",
             "load_nextgen_stats", {"stat_type": "passing"}),
@@ -89,7 +91,7 @@ DATASETS: list[Dataset] = [
 
 GROUPS = {
     "core": {"player_weekly", "team_weekly", "schedules", "players"},
-    "context": {"weekly_rosters", "snap_counts", "injuries"},
+    "context": {"weekly_rosters", "snap_counts", "injuries", "depth_charts"},
     "advanced": {"nextgen_passing", "nextgen_receiving",
                  "nextgen_rushing", "participation"},
     "all": {d.name for d in DATASETS},

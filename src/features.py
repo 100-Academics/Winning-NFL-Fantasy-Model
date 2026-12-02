@@ -285,6 +285,9 @@ def _attach_usage_shares(feat: pl.DataFrame,
 # --------------------------------------------------------------------------- #
 SNAP_FEATURES = ["snap_pct_tr3", "snap_pct_s2d"]
 VAC_FEATURES = ["vac_targets_tr3", "vac_carries_tr3", "n_vacated"]
+# Depth-chart role rank (W13 board fix A/B 2026-12-02, notebooks/_ab_w13_fixes.py):
+# 1 = designated starter, 2 = backup, 3+ = depth, within (season, week, team, pos).
+DC_FEATURES = ["dc_role_rank"]
 
 
 def load_snap_counts(raw_dir: pathlib.Path = RAW_DIR) -> pl.DataFrame:
@@ -313,6 +316,89 @@ def load_injury_reports(raw_dir: pathlib.Path = RAW_DIR) -> pl.DataFrame:
             .select(["season", "week", "team", "position", "gsis_id"])
             .cast({"season": pl.Int32, "week": pl.Int32})
             .unique())
+
+
+def load_depth_chart_roles(raw_dir: pathlib.Path = RAW_DIR) -> pl.DataFrame:
+    """Per-(season, week, team, player) depth-chart role rank for QB/RB/WR/TE.
+
+    ``dc_role_rank`` is the player's rank within their position group
+    (1 = designated starter, 2 = backup, 3+ = depth), taken from the official
+    NFL depth chart in effect at the start of that week.
+
+    Two source schemas are normalized into one (season, week, team, player_id,
+    dc_role_rank) frame:
+      * 2016-2024: per-week rows (``depth_team`` = rank) — used directly.
+      * 2025-2026: daily timestamped snapshots (``dt`` + ``pos_rank``); each is
+        mapped to the (season, week) whose first REG gameday is at or after the
+        snapshot (backward asof on date, per team/player/position).
+
+    A player listed under multiple position groups keeps their BEST (min) rank.
+    Returns an empty frame if the file is absent (feature -> null -> read as 0).
+    """
+    try:
+        dc = pl.read_parquet(raw_dir / "depth_charts.parquet")
+    except FileNotFoundError:
+        return pl.DataFrame()
+    sched = pl.read_parquet(raw_dir / "schedules.parquet")
+    SKILL = ["QB", "RB", "WR", "TE"]
+    pmap = {"Quarterback": "QB", "Running Back": "RB",
+            "Wide Receiver": "WR", "Tight End": "TE"}
+
+    frames: list[pl.DataFrame] = []
+
+    # --- legacy per-week schema (2016-2024) ---
+    if "week" in dc.columns and "depth_team" in dc.columns:
+        leg = dc.filter(pl.col("week").is_not_null()
+                        & pl.col("position").is_in(SKILL)
+                        & pl.col("gsis_id").is_not_null()
+                        & ((pl.col("game_type").is_null())
+                           | (pl.col("game_type") == "REG")))
+        if leg.height:
+            frames.append(leg.select(["season", "week", "club_code",
+                                      "gsis_id", "depth_team"])
+                          .with_columns(pl.col("depth_team").cast(pl.Int32))
+                          .rename({"club_code": "team", "gsis_id": "player_id"})
+                          .select(["season", "week", "team", "player_id",
+                                   pl.col("depth_team").alias("dc_role_rank")]))
+
+    # --- timestamped snapshot schema (2025-2026) ---
+    if "dt" in dc.columns and "pos_rank" in dc.columns:
+        wd = (sched.filter(pl.col("game_type") == "REG")
+              .select(["season", "week", "gameday"])
+              .group_by(["season", "week"], maintain_order=True)
+              .agg(pl.col("gameday").min().alias("first_day")))
+        new = dc.filter(pl.col("dt").is_not_null()
+                        & pl.col("pos_name").is_in(list(pmap)))
+        if new.height:
+            new = (new.with_columns(pl.col("pos_name").replace(pmap).alias("pos"))
+                   .select(["dt", "team", "gsis_id", "pos", "pos_rank"])
+                   .rename({"gsis_id": "player_id"})
+                   .with_columns(pl.col("dt").str.slice(0, 10)
+                                 .str.to_date().alias("tdate"))
+                   .drop("dt")
+                   .sort(["team", "player_id", "pos", "tdate"]))
+            players = new.select(["team", "player_id", "pos"]).unique()
+            targets = (wd.select(["season", "week"])
+                       .join(players, how="cross")
+                       .join(wd.select(["season", "week", "first_day"]),
+                             on=["season", "week"], how="left")
+                       .with_columns(pl.col("first_day").str.to_date()
+                                     .alias("tdate"))
+                       .drop("first_day"))
+            joined = targets.join_asof(new, on="tdate",
+                                       by=["team", "player_id", "pos"],
+                                       strategy="backward")
+            frames.append(joined.filter(pl.col("pos_rank").is_not_null())
+                          .select(["season", "week", "team", "player_id",
+                                  "pos_rank"])
+                          .rename({"pos_rank": "dc_role_rank"}))
+
+    if not frames:
+        return pl.DataFrame()
+    all_dc = pl.concat(frames, how="diagonal_relaxed")
+    return (all_dc.group_by(["season", "week", "team", "player_id"],
+                            maintain_order=True)
+            .agg(pl.col("dc_role_rank").min().alias("dc_role_rank")))
 
 
 def _attach_snap_shares(feat: pl.DataFrame,
@@ -371,12 +457,54 @@ def _attach_vacated(feat: pl.DataFrame,
          .sort(["player_id", "season", "week"])
          .join_asof(vol, on="week", by=["player_id", "season"],
                     strategy="backward"))
-    vac = (j.filter(pl.col("targets_tr3").is_not_null())
+    jv = j.filter(pl.col("targets_tr3").is_not_null())
+    # Team-level vacated volume (the raw sum, including every listed player).
+    vac = (jv
            .group_by(["season", "week", "team", "position"], maintain_order=True)
            .agg([pl.col("targets_tr3").sum().alias("vac_targets_tr3"),
                  pl.col("carries_tr3").sum().alias("vac_carries_tr3"),
-                 pl.len().alias("n_vacated")]))
-    return feat.join(vac, on=["season", "week", "team", "position"], how="left")
+                 pl.len().cast(pl.Int64).alias("n_vacated")]))
+    # SELF-EXCLUSION: an Out/Doubtful player's own trailing volume must not be
+    # counted in their OWN row. On the live scheduled panel the injured player
+    # stays in ``feat`` (dummy row) and would otherwise boost themselves; on
+    # Doubtful-who-played training rows the same double-count happens. Subtract
+    # the player's own contribution from their own (season, week, team, pos) row.
+    self_vac = (jv
+                .select(["season", "week", "team", "position", "player_id",
+                        pl.col("targets_tr3").alias("_st"),
+                        pl.col("carries_tr3").alias("_sc"),
+                        pl.lit(1, dtype=pl.Int64).alias("_sn")])
+                .unique(subset=["season", "week", "team", "position", "player_id"]))
+    out = (feat
+           .join(vac, on=["season", "week", "team", "position"], how="left")
+           .join(self_vac, on=["season", "week", "team", "position", "player_id"],
+                 how="left"))
+    rem_n = pl.col("n_vacated") - pl.col("_sn").fill_null(0)
+    return (out.with_columns([
+        pl.when(rem_n > 0)
+          .then((pl.col("vac_targets_tr3") - pl.col("_st").fill_null(0.0))
+                .clip(lower_bound=0.0)).otherwise(None).alias("vac_targets_tr3"),
+        pl.when(rem_n > 0)
+          .then((pl.col("vac_carries_tr3") - pl.col("_sc").fill_null(0.0))
+                .clip(lower_bound=0.0)).otherwise(None).alias("vac_carries_tr3"),
+        pl.when(rem_n > 0).then(rem_n).otherwise(None).alias("n_vacated"),
+    ]).drop(["_st", "_sc", "_sn"]))
+
+
+def _attach_depth_roles(feat: pl.DataFrame,
+                        dc: pl.DataFrame | None) -> pl.DataFrame:
+    """Depth-chart role rank (1=starter, 2=backup, 3+=depth) per
+    (season, week, team, player). W13 board fix A/B 2026-12-02
+    (notebooks/_ab_w13_fixes.py, V2 arm): non-negative on the clean 2025
+    holdout (pooled MAE 8.067 -> 8.026, early-season rho +0.0046) and the
+    direct signal that separates a designated starter from a backup in the
+    same position room (QB1 vs QB2, RB1 vs RB2). Strictly prior information:
+    the chart in effect at the start of the week. Omitted/absent -> null
+    (read as 0 by the models)."""
+    if dc is None or not dc.height:
+        return feat.with_columns([pl.lit(None, dtype=pl.Float64)
+                                  .alias(c) for c in DC_FEATURES])
+    return feat.join(dc, on=["season", "week", "team", "player_id"], how="left")
 
 
 def per_session_shift(per_season: pl.DataFrame) -> pl.DataFrame:
@@ -419,7 +547,8 @@ def build_features_from(panel: pl.DataFrame, team: pl.DataFrame,
                         ngs: dict[str, pl.DataFrame],
                         usage: pl.DataFrame | None = None,
                         snaps: pl.DataFrame | None = None,
-                        injuries: pl.DataFrame | None = None) -> pl.DataFrame:
+                        injuries: pl.DataFrame | None = None,
+                        dc: pl.DataFrame | None = None) -> pl.DataFrame:
     """Build leakage-safe features from pre-loaded inputs.
 
     Split out from :func:`build_features` so tests can perturb ``panel`` and
@@ -427,7 +556,8 @@ def build_features_from(panel: pl.DataFrame, team: pl.DataFrame,
     player_weekly_stats usage-share table (see :func:`load_usage`); the live
     scheduled-panel path passes a dummy-row-augmented copy. ``snaps`` is the
     NGS snap-share table (:func:`load_snap_counts`); ``injuries`` is the
-    Out/Doubtful designations (:func:`load_injury_reports`). Omitted tables
+    Out/Doubtful designations (:func:`load_injury_reports`); ``dc`` is the
+    depth-chart role table (:func:`load_depth_chart_roles`). Omitted tables
     yield null feature columns (read as 0 by the models).
     """
     # Keep the scoring positions we model (QB/RB/WR/TE/K).
@@ -438,6 +568,7 @@ def build_features_from(panel: pl.DataFrame, team: pl.DataFrame,
     feat = _attach_usage_shares(feat, usage)
     feat = _attach_snap_shares(feat, snaps)
     feat = _attach_vacated(feat, injuries)
+    feat = _attach_depth_roles(feat, dc)
     feat = _prev_season_bridge(feat, panel)
     return feat
 
@@ -449,8 +580,9 @@ def build_features(raw_dir: pathlib.Path = RAW_DIR) -> pl.DataFrame:
     usage = load_usage(raw_dir)
     snaps = load_snap_counts(raw_dir)
     injuries = load_injury_reports(raw_dir)
+    dc = load_depth_chart_roles(raw_dir)
     return build_features_from(panel, team, ngs, usage,
-                               snaps=snaps, injuries=injuries)
+                               snaps=snaps, injuries=injuries, dc=dc)
 
 
 def main() -> None:

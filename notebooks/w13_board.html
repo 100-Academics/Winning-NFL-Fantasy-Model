@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>Week 13 Board + W11 Recap</title>
+<title>Week 13 Board (fixed) + W12 Recap</title>
 <style>
   * { box-sizing: border-box; }
   body { font: 13px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--foreground); }
@@ -38,7 +38,6 @@
   .kpi { display:flex; align-items:baseline; gap:6px; }
   .kpi .v { font-size:20px; font-weight:800; font-variant-numeric: tabular-nums; }
   .kpi .l { font-size:11px; color: var(--muted-foreground); }
-  .bad { opacity:.85; }
   .note { color: var(--muted-foreground); font-size: 11px; border-top: 1px solid var(--border);
           padding-top: 10px; margin-top: 14px; }
   .note b { color: var(--foreground); }
@@ -53,38 +52,257 @@
 <script>
 const OFF = {
   "QB": [
-    {rank:1,name:"Brock Purdy",team:"SF",pts:21.31},{rank:2,name:"Jayden Daniels",team:"WAS",pts:20.2},
-    {rank:3,name:"Josh Allen",team:"BUF",pts:20.05},{rank:4,name:"Joe Burrow",team:"CIN",pts:20.05},
-    {rank:5,name:"Dak Prescott",team:"DAL",pts:19.31},{rank:6,name:"Caleb Williams",team:"CHI",pts:19.12},
-    {rank:7,name:"Kyler Murray",team:"MIN",pts:18.9},{rank:8,name:"Drew Lock",team:"SEA",pts:18.84},
-    {rank:9,name:"Sam Darnold",team:"SEA",pts:18.2},{rank:10,name:"Trevor Lawrence",team:"JAX",pts:18.05}
+    {
+      "rank": 1,
+      "name": "Joe Burrow",
+      "team": "CIN",
+      "pts": 20.84
+    },
+    {
+      "rank": 2,
+      "name": "Caleb Williams",
+      "team": "CHI",
+      "pts": 19.68
+    },
+    {
+      "rank": 3,
+      "name": "Jayden Daniels",
+      "team": "WAS",
+      "pts": 19.66
+    },
+    {
+      "rank": 4,
+      "name": "Dak Prescott",
+      "team": "DAL",
+      "pts": 19.41
+    },
+    {
+      "rank": 5,
+      "name": "Josh Allen",
+      "team": "BUF",
+      "pts": 18.89
+    },
+    {
+      "rank": 6,
+      "name": "Jordan Love",
+      "team": "GB",
+      "pts": 18.35
+    },
+    {
+      "rank": 7,
+      "name": "Sam Darnold",
+      "team": "SEA",
+      "pts": 17.78
+    },
+    {
+      "rank": 8,
+      "name": "Patrick Mahomes",
+      "team": "KC",
+      "pts": 17.42
+    },
+    {
+      "rank": 9,
+      "name": "Jared Goff",
+      "team": "DET",
+      "pts": 17.25
+    },
+    {
+      "rank": 10,
+      "name": "Cam Ward",
+      "team": "TEN",
+      "pts": 16.99
+    }
   ],
   "RB": [
-    {rank:1,name:"Jahmyr Gibbs",team:"DET",pts:19.18},{rank:2,name:"Bijan Robinson",team:"ATL",pts:17.24},
-    {rank:3,name:"Chuba Hubbard",team:"CAR",pts:17.02},{rank:4,name:"Bucky Irving",team:"TB",pts:17.01},
-    {rank:5,name:"Christian McCaffrey",team:"SF",pts:16.92},{rank:6,name:"James Cook",team:"BUF",pts:15.66},
-    {rank:7,name:"Kenneth Walker III",team:"KC",pts:14.74},{rank:8,name:"Javonte Williams",team:"DAL",pts:13.93},
-    {rank:9,name:"Emmett Johnson",team:"KC",pts:13.91},{rank:10,name:"D'Andre Swift",team:"CHI",pts:13.87}
+    {
+      "rank": 1,
+      "name": "Jahmyr Gibbs",
+      "team": "DET",
+      "pts": 19.09
+    },
+    {
+      "rank": 2,
+      "name": "Bijan Robinson",
+      "team": "ATL",
+      "pts": 17.73
+    },
+    {
+      "rank": 3,
+      "name": "Christian McCaffrey",
+      "team": "SF",
+      "pts": 16.81
+    },
+    {
+      "rank": 4,
+      "name": "Chuba Hubbard",
+      "team": "CAR",
+      "pts": 16.77
+    },
+    {
+      "rank": 5,
+      "name": "Bucky Irving",
+      "team": "TB",
+      "pts": 16.66
+    },
+    {
+      "rank": 6,
+      "name": "James Cook",
+      "team": "BUF",
+      "pts": 16.26
+    },
+    {
+      "rank": 7,
+      "name": "Emmett Johnson",
+      "team": "KC",
+      "pts": 13.92
+    },
+    {
+      "rank": 8,
+      "name": "D'Andre Swift",
+      "team": "CHI",
+      "pts": 13.73
+    },
+    {
+      "rank": 9,
+      "name": "Javonte Williams",
+      "team": "DAL",
+      "pts": 13.7
+    },
+    {
+      "rank": 10,
+      "name": "Jonah Coleman",
+      "team": "DEN",
+      "pts": 13.68
+    }
   ],
   "WR": [
-    {rank:1,name:"CeeDee Lamb",team:"DAL",pts:13.1},{rank:2,name:"Amon-Ra St. Brown",team:"DET",pts:12.18},
-    {rank:3,name:"Puka Nacua",team:"LA",pts:11.96},{rank:4,name:"Ja'Marr Chase",team:"CIN",pts:11.71},
-    {rank:5,name:"Drake London",team:"ATL",pts:11.52},{rank:6,name:"Jaxon Smith-Njigba",team:"SEA",pts:11.47},
-    {rank:7,name:"Jameson Williams",team:"DET",pts:11.42},{rank:8,name:"Mike Evans",team:"SF",pts:10.71},
-    {rank:9,name:"Nico Collins",team:"HOU",pts:10.34},{rank:10,name:"George Pickens",team:"DAL",pts:10.31}
+    {
+      "rank": 1,
+      "name": "Amon-Ra St. Brown",
+      "team": "DET",
+      "pts": 12.53
+    },
+    {
+      "rank": 2,
+      "name": "Ja'Marr Chase",
+      "team": "CIN",
+      "pts": 12.17
+    },
+    {
+      "rank": 3,
+      "name": "CeeDee Lamb",
+      "team": "DAL",
+      "pts": 12.15
+    },
+    {
+      "rank": 4,
+      "name": "Jaxon Smith-Njigba",
+      "team": "SEA",
+      "pts": 11.8
+    },
+    {
+      "rank": 5,
+      "name": "Drake London",
+      "team": "ATL",
+      "pts": 11.58
+    },
+    {
+      "rank": 6,
+      "name": "Mike Evans",
+      "team": "SF",
+      "pts": 10.88
+    },
+    {
+      "rank": 7,
+      "name": "Justin Jefferson",
+      "team": "MIN",
+      "pts": 10.28
+    },
+    {
+      "rank": 8,
+      "name": "Nico Collins",
+      "team": "HOU",
+      "pts": 10.0
+    },
+    {
+      "rank": 9,
+      "name": "Malik Nabers",
+      "team": "NYG",
+      "pts": 9.68
+    },
+    {
+      "rank": 10,
+      "name": "Chris Olave",
+      "team": "NO",
+      "pts": 9.54
+    }
   ],
   "TE": [
-    {rank:1,name:"Sam LaPorta",team:"DET",pts:10.48},{rank:2,name:"George Kittle",team:"SF",pts:10.11},
-    {rank:3,name:"AJ Barner",team:"SEA",pts:9.67},{rank:4,name:"Tucker Kraft",team:"GB",pts:9.24},
-    {rank:5,name:"Chig Okonkwo",team:"WAS",pts:8.95},{rank:6,name:"Trey McBride",team:"ARI",pts:8.44},
-    {rank:7,name:"T.J. Hockenson",team:"MIN",pts:8.43},{rank:8,name:"Cade Otton",team:"TB",pts:8.41},
-    {rank:9,name:"Travis Kelce",team:"KC",pts:7.72},{rank:10,name:"Colston Loveland",team:"CHI",pts:7.64}
+    {
+      "rank": 1,
+      "name": "Sam LaPorta",
+      "team": "DET",
+      "pts": 10.54
+    },
+    {
+      "rank": 2,
+      "name": "George Kittle",
+      "team": "SF",
+      "pts": 10.0
+    },
+    {
+      "rank": 3,
+      "name": "AJ Barner",
+      "team": "SEA",
+      "pts": 9.66
+    },
+    {
+      "rank": 4,
+      "name": "Tucker Kraft",
+      "team": "GB",
+      "pts": 9.09
+    },
+    {
+      "rank": 5,
+      "name": "Chig Okonkwo",
+      "team": "WAS",
+      "pts": 8.82
+    },
+    {
+      "rank": 6,
+      "name": "Trey McBride",
+      "team": "ARI",
+      "pts": 8.47
+    },
+    {
+      "rank": 7,
+      "name": "Cade Otton",
+      "team": "TB",
+      "pts": 8.3
+    },
+    {
+      "rank": 8,
+      "name": "T.J. Hockenson",
+      "team": "MIN",
+      "pts": 8.25
+    },
+    {
+      "rank": 9,
+      "name": "Dalton Kincaid",
+      "team": "BUF",
+      "pts": 7.79
+    },
+    {
+      "rank": 10,
+      "name": "Colston Loveland",
+      "team": "CHI",
+      "pts": 7.74
+    }
   ]
 };
-const DEF = [{"team":"DEN","opp":"MIA","pa":10.0,"dst":11.4},{"team":"BUF","opp":"NE","pa":16.5,"dst":8.4},{"team":"TB","opp":"LAC","pa":16.8,"dst":8.4},{"team":"PHI","opp":"ARI","pa":17.0,"dst":8.4},{"team":"CIN","opp":"CLE","pa":18.5,"dst":5.4},{"team":"GB","opp":"NO","pa":18.5,"dst":5.4},{"team":"MIN","opp":"CAR","pa":18.5,"dst":5.4},{"team":"HOU","opp":"PIT","pa":18.5,"dst":5.4},{"team":"KC","opp":"LA","pa":20.0,"dst":5.4},{"team":"SF","opp":"NYG","pa":20.0,"dst":5.4},{"team":"WAS","opp":"TEN","pa":20.5,"dst":5.4},{"team":"PIT","opp":"HOU","pa":21.0,"dst":5.4},{"team":"CHI","opp":"JAX","pa":21.5,"dst":5.4},{"team":"ARI","opp":"PHI","pa":21.5,"dst":5.4},{"team":"LA","opp":"KC","pa":22.5,"dst":5.4},{"team":"SEA","opp":"DAL","pa":22.5,"dst":5.4},{"team":"LAC","opp":"TB","pa":23.8,"dst":4.4},{"team":"DET","opp":"ATL","pa":24.5,"dst":4.4},{"team":"JAX","opp":"CHI","pa":25.0,"dst":4.4},{"team":"CLE","opp":"CIN","pa":25.0,"dst":4.4},{"team":"NO","opp":"GB","pa":25.0,"dst":4.4},{"team":"TEN","opp":"WAS","pa":25.0,"dst":4.4},{"team":"CAR","opp":"MIN","pa":25.0,"dst":4.4},{"team":"NE","opp":"BUF","pa":26.0,"dst":4.4},{"team":"NYG","opp":"SF","pa":26.5,"dst":4.4},{"team":"MIA","opp":"DEN","pa":26.5,"dst":4.4},{"team":"DAL","opp":"SEA","pa":29.0,"dst":4.4},{"team":"ATL","opp":"DET","pa":30.0,"dst":4.4}];
-
-// Recent recap (W12 clean replay is the most recent scored week; W11 canon kept for trend)
+const DEF = [{"team": "DEN", "opp": "MIA", "pa": 10.0, "dst": 11.4}, {"team": "BUF", "opp": "NE", "pa": 16.5, "dst": 8.4}, {"team": "TB", "opp": "LAC", "pa": 16.8, "dst": 8.4}, {"team": "PHI", "opp": "ARI", "pa": 17.0, "dst": 8.4}, {"team": "CIN", "opp": "CLE", "pa": 18.5, "dst": 5.4}, {"team": "GB", "opp": "NO", "pa": 18.5, "dst": 5.4}, {"team": "MIN", "opp": "CAR", "pa": 18.5, "dst": 5.4}, {"team": "HOU", "opp": "PIT", "pa": 18.5, "dst": 5.4}, {"team": "KC", "opp": "LA", "pa": 20.0, "dst": 5.4}, {"team": "SF", "opp": "NYG", "pa": 20.0, "dst": 5.4}, {"team": "WAS", "opp": "TEN", "pa": 20.5, "dst": 5.4}, {"team": "PIT", "opp": "HOU", "pa": 21.0, "dst": 5.4}, {"team": "CHI", "opp": "JAX", "pa": 21.5, "dst": 5.4}, {"team": "ARI", "opp": "PHI", "pa": 21.5, "dst": 5.4}, {"team": "LA", "opp": "KC", "pa": 22.5, "dst": 5.4}, {"team": "SEA", "opp": "DAL", "pa": 22.5, "dst": 5.4}, {"team": "LAC", "opp": "TB", "pa": 23.8, "dst": 4.4}, {"team": "DET", "opp": "ATL", "pa": 24.5, "dst": 4.4}, {"team": "JAX", "opp": "CHI", "pa": 25.0, "dst": 4.4}, {"team": "CLE", "opp": "CIN", "pa": 25.0, "dst": 4.4}, {"team": "NO", "opp": "GB", "pa": 25.0, "dst": 4.4}, {"team": "TEN", "opp": "WAS", "pa": 25.0, "dst": 4.4}, {"team": "CAR", "opp": "MIN", "pa": 25.0, "dst": 4.4}, {"team": "NE", "opp": "BUF", "pa": 26.0, "dst": 4.4}, {"team": "NYG", "opp": "SF", "pa": 26.5, "dst": 4.4}, {"team": "MIA", "opp": "DEN", "pa": 26.5, "dst": 4.4}, {"team": "DAL", "opp": "SEA", "pa": 29.0, "dst": 4.4}, {"team": "ATL", "opp": "DET", "pa": 30.0, "dst": 4.4}];
 const RECAP = {
+
   off: [
     {w:"w12", n:353, mae:3.42, rho:0.772, tr3:0.632, last:0.589},
     {w:"w11", n:294, mae:3.01, rho:0.729, tr3:0.618, last:0.535}
@@ -95,8 +313,8 @@ const RECAP = {
   ],
   trend: { off: "w1 +0.682 &rarr; w2 +0.759 &rarr; w3 +0.786 &rarr; w4 +0.786 &rarr; w5 +0.727 &rarr; (w6 skipped) &rarr; w7 +0.688 &rarr; w8 +0.678 &rarr; w9 +0.718 &rarr; w10 +0.701 &rarr; w11 +0.729 &rarr; <b>w12 +0.772</b>",
            def: "w3 &minus;1.51 &rarr; w4 +2.69 &rarr; w5 +3.96 &rarr; w7 &minus;0.55 &rarr; w8 +7.15 &rarr; w9 +6.72 &rarr; w10 +3.91 &rarr; w11 +6.15 &rarr; <b>w12 +1.58</b>" }
-};
 
+};
 const maxOff = Math.max(...Object.values(OFF).flat().map(d=>d.pts));
 const maxDst = Math.max(...DEF.map(d=>d.dst));
 const app = document.getElementById('app');
@@ -132,7 +350,7 @@ const defRows = RECAP.def.map(r =>
 
 app.innerHTML = `
 <h1>2026 &mdash; Week 13 Board <span style="opacity:.55;font-weight:500">+ W12 recap</span></h1>
-<div class="sub">ESPN Standard (non-PPR) &middot; W13 logged pre-kickoff 2026-12-01 21:35 &middot; 518 offense / 28 D/ST &middot; games Dec 3&ndash;7 &middot; W12 scored (clean replay: off +0.772, D/ST +1.58)</div>
+<div class="sub">ESPN Standard (non-PPR) &middot; W13 re-logged pre-kickoff 2026-12-02 02:43 &middot; 373 offense / 28 D/ST (roster/injury + role + room-cap fixes applied) &middot; games Dec 3&ndash;7 &middot; W12 scored (clean replay: off +0.772, D/ST +1.58)</div>
 
 <div class="sec">Most recent scored weeks (W12 clean replay 2026-12-01; W11 canonical 2026-11-25)</div>
 <div class="grid">
@@ -142,7 +360,7 @@ app.innerHTML = `
     <table style="margin-top:6px"><tr><th></th><th class="r">n</th><th class="r">MAE</th><th class="r">&rho; model</th><th class="r">&rho; tr3</th><th class="r">&rho; last</th></tr>
       ${offRows}
     </table>
-    <div class="sub" style="margin:6px 0 0"><b>W12</b> (clean full-model replay, n=353): model <b>+0.772</b> beats both baselines (MAE 3.42 vs tr3 3.80 / last 4.11) and wins the ranking at all four positions &mdash; the second-best ranking week of the season. <b>W11</b> (canonical 294 played-only): model <b>+0.729</b> beats both (MAE 3.01 vs tr3 3.76 / last 4.61). Season: <b>9 of 11</b> scored weeks beat both baselines on MAE (W7 and W8 the two losses). W11's zeroed-inclusive view of the original 470-log: model +0.568 vs tr3 +0.846 &mdash; the 183 non-appearances sit where persistence baselines beat the model, not a contradiction. Trend: ${RECAP.trend.off}</div>
+    <div class="sub" style="margin:6px 0 0"><b>W12</b> (clean full-model replay, n=353): model <b>+0.772</b> beats both baselines (MAE 3.42 vs tr3 3.80 / last 4.11). <b>W11</b> (canonical 294 played-only): model <b>+0.729</b> beats both. Season: <b>9 of 11</b> scored weeks beat both baselines on MAE. Trend: ${RECAP.trend.off}</div>
   </div>
   <div class="card">
     <div class="hd">D/ST &mdash; matchup board</div>
@@ -150,7 +368,7 @@ app.innerHTML = `
     <table style="margin-top:6px"><tr><th></th><th class="r">n</th><th class="r">&rho; board</th><th class="r">top-5 gap</th><th class="r">top-5 act. ranks</th></tr>
       ${defRows}
     </table>
-    <div class="sub" style="margin:6px 0 0"><b>W12</b>: a weak week &mdash; gap only <b>+1.58</b>, board top-5 CLE/DEN/NYJ/NE/JAX &rarr; actual ranks 3/10/12/21/26 (only CLE, rank 3, hit). Smallest positive gap since w7 and a break from w8&ndash;w11&rsquo;s four straight big-positive weeks &mdash; a single-week dip, no model action. <b>W11</b>: strong, gap <b>+6.15</b>, board top-5 KC/BUF/DEN/HOU/PIT &rarr; actual ranks 6/5/4/1/15 (HOU, board #4, was the week&rsquo;s best D/ST). Trend: ${RECAP.trend.def}</div>
+    <div class="sub" style="margin:6px 0 0"><b>W12</b>: a weak week &mdash; gap only <b>+1.58</b> (a single-week dip, no model action). <b>W11</b>: strong, gap <b>+6.15</b>. Trend: ${RECAP.trend.def}</div>
   </div>
 </div>
 
@@ -161,15 +379,11 @@ ${offBlocks}
 ${defBody}
 
 <div class="note">
-  <b>Offense:</b> V6 model (usage shares + prior-season bridge) with all audit fixes, retrained 2026-12-01 after this cycle&rsquo;s two live-path fixes (below). W13 logged from the scheduled-panel path at 2026-12-01 21:35, before any kickoff; 518 players = full slate (W11&rsquo;s 470 + late-season call-ups), every entry verified against the clean panel. DET stacks the board again (Gibbs RB1, St. Brown WR2, Jameson Williams WR7, LaPorta TE1), SF clusters (Purdy QB1, McCaffrey RB5, Kittle TE2), DAL (Prescott QB5, Lamb WR1, Pickens WR10), CIN (Burrow QB4, Chase WR4) and ATL (Robinson RB2, London WR5) follow.
+  <b>W13 board fix (2026-12-02) &mdash; backups no longer rank with their starters:</b> three live-path corrections, all verified by hand on the live panel. (1) <b>Roster/injury eligibility</b> &mdash; the scheduled panel now drops non-active roster players (IR/RES/CUT/DEV/INA) and week-13 <i>Out</i> designations: <b>Purdy</b> (INA) and <b>Walker III</b> (INA) are off the slate. (2) <b>Depth-chart role</b> (new feature, A/B&rsquo;d on the clean 2025 holdout: non-negative, pooled MAE 8.07&rarr;8.03, early-season &rho; +0.005, positive on 8/16 stats) &mdash; tags QB1/QB2 and RB1/RB2 so the model can separate a starter from a backup. (3) <b>Room cap</b> &mdash; a backup&rsquo;s points are capped at 50% of the designated starter in the same (team, position) room, because backups&rsquo; trailing stats freeze at full-snap values from when they were playing. Result: <b>Darnold 17.8 (QB1) &gt; Lock 8.9 (QB2)</b>; <b>Cousins 15.8 (QB1) &gt; Murray 7.9 (QB2)</b>; KC has one bellcow, <b>Johnson 13.9</b> (de facto starter with Walker out). <b>Vac self-exclusion</b> also fixed (an Out player no longer adds their own volume to their own row; A/B within noise, adopted on correctness). Model retrained at 93 features.
   <br><br>
-  <b>D/ST method (shipped, A/B&rsquo;d):</b> rank by the OPPONENT&rsquo;s Vegas implied team total, lowest first &mdash; the matchup, not the team, drives D/ST points. A/B on 2024+25 (2025 clean holdout): Spearman <b>+0.345</b>, beating the best own-defense/turnover model (+0.336). ESPN Standard D/ST tier on projected points allowed (0&ndash;6:+10, 7&ndash;13:+7, 14&ndash;17:+4, 18&ndash;23:+1, 24&ndash;30:0, 31+:&minus;1) + flat league-mean sacks (~2.4) and turnovers (~1.0) &mdash; those two set the absolute value, not the ranking.
+  <b>D/ST method (shipped, A/B&rsquo;d):</b> rank by the OPPONENT&rsquo;s Vegas implied team total, lowest first. A/B on 2024+25 (2025 clean holdout): Spearman <b>+0.345</b>, beating the best own-defense/turnover model (+0.336).
   <br><br>
-  <b>W13 D/ST picks:</b> DEN (10.0 imp, vs MIA &mdash; the slate&rsquo;s weakest projected offense) tops the board alone in the +10 tier; BUF (16.5, vs NE), TB (16.8, vs LAC), PHI (17.0, vs ARI) and CIN (18.5, vs CLE) round out the top-5. Sits: ATL (30.0 imp, vs DET &mdash; slate&rsquo;s strongest projected offense), DAL (29.0, vs SEA), NYG (26.5, vs SF), MIA (26.5, vs DEN), NE (26.0, vs BUF).
-  <br><br>
-  <b>Two live-path bugs found &amp; fixed while logging W13 (details in NOTES.md):</b> (1) the scheduled panel leaked 349 rows of the prior season&rsquo;s own week-13 into the 2026 log (incl. 82 players not on the 2026 roster) &mdash; now filtered to (season, week) = (2026, 13); (2) the usage-share tr3/s2d trailing windowed over hash-shuffled rows (non-deterministic between identical builds; racr_tr3 drifted up to 17.5) &mdash; re-sorted week-order before the trailing, A/B&rsquo;d on the 2025 holdout (&Delta;&rho; &minus;0.0037, within noise) and adopted on correctness, model retrained, live panel now byte-identical across builds.
-  <br><br>
-  <b>Holdout status:</b> W11 scored 2026-11-25 (canonical: 294 played-only, model +0.729 beats both baselines; zeroed view of the original 470-log: +0.568). W12 scored 2026-12-01 as a clean full-model replay (the 11-25 laptop log was a degraded, missing-Keys run): offense n=353 model <b>+0.772</b> beats both baselines (all 4 positions), D/ST gap <b>+1.58</b> (weak week). W13 offense (518) + D/ST (28) logged pre-kickoff 2026-12-01 21:35, season-filtered. Score after Monday: <code>src.holdout</code> / <code>src.holdout_def --season 2026 --week 13 --score</code>.
+  <b>Holdout status:</b> W11 +0.729, W12 +0.772 (both beat baselines). W13 re-logged pre-kickoff 2026-12-02 02:43 with the fixes; 373 offense + 28 D/ST. Score after the games: <code>src.holdout</code> / <code>src.holdout_def --season 2026 --week 13 --score</code>.
 </div>`;
 </script>
 </body>
