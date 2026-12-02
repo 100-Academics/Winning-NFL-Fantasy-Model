@@ -83,16 +83,18 @@ const OFF = {
 };
 const DEF = [{"team":"DEN","opp":"MIA","pa":10.0,"dst":11.4},{"team":"BUF","opp":"NE","pa":16.5,"dst":8.4},{"team":"TB","opp":"LAC","pa":16.8,"dst":8.4},{"team":"PHI","opp":"ARI","pa":17.0,"dst":8.4},{"team":"CIN","opp":"CLE","pa":18.5,"dst":5.4},{"team":"GB","opp":"NO","pa":18.5,"dst":5.4},{"team":"MIN","opp":"CAR","pa":18.5,"dst":5.4},{"team":"HOU","opp":"PIT","pa":18.5,"dst":5.4},{"team":"KC","opp":"LA","pa":20.0,"dst":5.4},{"team":"SF","opp":"NYG","pa":20.0,"dst":5.4},{"team":"WAS","opp":"TEN","pa":20.5,"dst":5.4},{"team":"PIT","opp":"HOU","pa":21.0,"dst":5.4},{"team":"CHI","opp":"JAX","pa":21.5,"dst":5.4},{"team":"ARI","opp":"PHI","pa":21.5,"dst":5.4},{"team":"LA","opp":"KC","pa":22.5,"dst":5.4},{"team":"SEA","opp":"DAL","pa":22.5,"dst":5.4},{"team":"LAC","opp":"TB","pa":23.8,"dst":4.4},{"team":"DET","opp":"ATL","pa":24.5,"dst":4.4},{"team":"JAX","opp":"CHI","pa":25.0,"dst":4.4},{"team":"CLE","opp":"CIN","pa":25.0,"dst":4.4},{"team":"NO","opp":"GB","pa":25.0,"dst":4.4},{"team":"TEN","opp":"WAS","pa":25.0,"dst":4.4},{"team":"CAR","opp":"MIN","pa":25.0,"dst":4.4},{"team":"NE","opp":"BUF","pa":26.0,"dst":4.4},{"team":"NYG","opp":"SF","pa":26.5,"dst":4.4},{"team":"MIA","opp":"DEN","pa":26.5,"dst":4.4},{"team":"DAL","opp":"SEA","pa":29.0,"dst":4.4},{"team":"ATL","opp":"DET","pa":30.0,"dst":4.4}];
 
-// W11 recap (canonical record 2026-11-25: 294 played-only replay, frozen V6)
+// Recent recap (W12 clean replay is the most recent scored week; W11 canon kept for trend)
 const RECAP = {
   off: [
+    {w:"w12", n:353, mae:3.42, rho:0.772, tr3:0.632, last:0.589},
     {w:"w11", n:294, mae:3.01, rho:0.729, tr3:0.618, last:0.535}
   ],
   def: [
+    {w:"w12", n:32, rho:0.225, gap:1.58, top5:[3,10,12,21,26]},
     {w:"w11", n:26, rho:0.486, gap:6.15, top5:[1,4,5,6,15]}
   ],
-  trend: { off: "w1 +0.682 &rarr; w2 +0.759 &rarr; w3 +0.786 &rarr; w4 +0.786 &rarr; w5 +0.727 &rarr; (w6 skipped) &rarr; w7 +0.688 &rarr; w8 +0.678 &rarr; w9 +0.718 &rarr; w10 +0.701 &rarr; <b>w11 +0.729</b>",
-           def: "w3 &minus;1.51 &rarr; w4 +2.69 &rarr; w5 +3.96 &rarr; w7 &minus;0.55 &rarr; w8 +7.15 &rarr; w9 +6.72 &rarr; w10 +3.91 &rarr; <b>w11 +6.15</b>" }
+  trend: { off: "w1 +0.682 &rarr; w2 +0.759 &rarr; w3 +0.786 &rarr; w4 +0.786 &rarr; w5 +0.727 &rarr; (w6 skipped) &rarr; w7 +0.688 &rarr; w8 +0.678 &rarr; w9 +0.718 &rarr; w10 +0.701 &rarr; w11 +0.729 &rarr; <b>w12 +0.772</b>",
+           def: "w3 &minus;1.51 &rarr; w4 +2.69 &rarr; w5 +3.96 &rarr; w7 &minus;0.55 &rarr; w8 +7.15 &rarr; w9 +6.72 &rarr; w10 +3.91 &rarr; w11 +6.15 &rarr; <b>w12 +1.58</b>" }
 };
 
 const maxOff = Math.max(...Object.values(OFF).flat().map(d=>d.pts));
@@ -129,26 +131,26 @@ const defRows = RECAP.def.map(r =>
    <td class="r"><b>+${r.gap.toFixed(2)}</b></td><td class="r">${r.top5.join(' / ')}</td></tr>`).join('');
 
 app.innerHTML = `
-<h1>2026 &mdash; Week 13 Board <span style="opacity:.55;font-weight:500">+ W11 recap</span></h1>
+<h1>2026 &mdash; Week 13 Board <span style="opacity:.55;font-weight:500">+ W12 recap</span></h1>
 <div class="sub">ESPN Standard (non-PPR) &middot; W13 logged pre-kickoff 2026-12-01 21:35 &middot; 518 offense / 28 D/ST &middot; games Dec 3&ndash;7 &middot; W12 scored (clean replay: off +0.772, D/ST +1.58)</div>
 
-<div class="sec">Week 11, scored (logged pre-kickoff 2026-11-17; canonical scoring 2026-11-25)</div>
+<div class="sec">Most recent scored weeks (W12 clean replay 2026-12-01; W11 canonical 2026-11-25)</div>
 <div class="grid">
   <div class="card">
     <div class="hd">Offense &mdash; model vs baselines</div>
-    <div class="kpi"><span class="v">+0.729</span><span class="l">W11 Spearman (n=294, played-only)</span></div>
+    <div class="kpi"><span class="v">+0.772</span><span class="l">W12 Spearman (n=353, clean replay)</span></div>
     <table style="margin-top:6px"><tr><th></th><th class="r">n</th><th class="r">MAE</th><th class="r">&rho; model</th><th class="r">&rho; tr3</th><th class="r">&rho; last</th></tr>
       ${offRows}
     </table>
-    <div class="sub" style="margin:6px 0 0">Model beats both baselines (MAE 3.01 vs tr3 3.76 / last 4.61) &mdash; 8 of 10 scored weeks this season, and the best ranking week so far. Zeroed-inclusive view (the original 470-log, 183 non-appearances): model +0.568 vs tr3 +0.846 &mdash; the 183 sits sit where persistence baselines beat the model, not a contradiction. Season trend: ${RECAP.trend.off}</div>
+    <div class="sub" style="margin:6px 0 0"><b>W12</b> (clean full-model replay, n=353): model <b>+0.772</b> beats both baselines (MAE 3.42 vs tr3 3.80 / last 4.11) and wins the ranking at all four positions &mdash; the second-best ranking week of the season. <b>W11</b> (canonical 294 played-only): model <b>+0.729</b> beats both (MAE 3.01 vs tr3 3.76 / last 4.61). Season: <b>9 of 11</b> scored weeks beat both baselines on MAE (W7 and W8 the two losses). W11's zeroed-inclusive view of the original 470-log: model +0.568 vs tr3 +0.846 &mdash; the 183 non-appearances sit where persistence baselines beat the model, not a contradiction. Trend: ${RECAP.trend.off}</div>
   </div>
   <div class="card">
     <div class="hd">D/ST &mdash; matchup board</div>
-    <div class="kpi"><span class="v good">+6.15</span><span class="l">W11 top-5 vs rest gap</span></div>
+    <div class="kpi"><span class="v">+1.58</span><span class="l">W12 top-5 vs rest gap</span></div>
     <table style="margin-top:6px"><tr><th></th><th class="r">n</th><th class="r">&rho; board</th><th class="r">top-5 gap</th><th class="r">top-5 act. ranks</th></tr>
       ${defRows}
     </table>
-    <div class="sub" style="margin:6px 0 0">Fourth straight positive-gap week &mdash; w8 +7.15, w9 +6.72, w10 +3.91, w11 +6.15. Board top-5 KC/BUF/DEN/HOU/PIT &rarr; actual ranks 6/5/4/1/15: HOU (board #4) was the week&rsquo;s best D/ST, only PIT missed (actual 15). Gap trend: ${RECAP.trend.def}</div>
+    <div class="sub" style="margin:6px 0 0"><b>W12</b>: a weak week &mdash; gap only <b>+1.58</b>, board top-5 CLE/DEN/NYJ/NE/JAX &rarr; actual ranks 3/10/12/21/26 (only CLE, rank 3, hit). Smallest positive gap since w7 and a break from w8&ndash;w11&rsquo;s four straight big-positive weeks &mdash; a single-week dip, no model action. <b>W11</b>: strong, gap <b>+6.15</b>, board top-5 KC/BUF/DEN/HOU/PIT &rarr; actual ranks 6/5/4/1/15 (HOU, board #4, was the week&rsquo;s best D/ST). Trend: ${RECAP.trend.def}</div>
   </div>
 </div>
 
