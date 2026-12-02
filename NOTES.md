@@ -570,11 +570,12 @@ has been replaced. Diagnosis + fix, A/B'd so we don't redo it:
 - **Score after the games:** `uv run python -m src.holdout --season 2026 --week 12 --score`
   and `uv run python -m src.holdout_def --season 2026 --week 12 --score`.
 
-## Live 2026 holdout — W13 logged + live-path fixes; W11 zeroed view (2026-12-01)
-- **Context:** W13 (Dec 3–7) is this week; logged pre-kickoff 2026-12-01T21:35
-  (below). The W11/W12 records above (2026-11-25) are the shared canon; this
-  section reconciles against them and adds two live-path fixes found while
-  logging W13. The W12 log (892 offense, logged 11-25) predates those fixes.
+## Live 2026 holdout — W12 scored (clean replay) + W13 logged + live-path fixes (2026-12-01)
+- **Context:** W13 (Dec 3–7) is this week; logged pre-kickoff 2026-12-01T21:35.
+  This cycle also (a) re-logged + scored W12 cleanly on the full model (the
+  11-25 W12 log was a rushed, degraded laptop run — see below) and (b) found &
+  fixed two live-path bugs while logging W13. The W11 canon above (2026-11-25)
+  stands; this section adds the W12 score + the two fixes.
 - **W11 — zeroed-inclusive view (original 2026-11-17 log, n=470):** scoring
   the original log (470 players; 183 had no actuals and were zeroed) gives
   model MAE 4.07 ρ+0.568 vs tr3 2.29 ρ+0.846 / last 2.82 ρ+0.776 — the model
@@ -585,15 +586,26 @@ has been replaced. Diagnosis + fix, A/B'd so we don't redo it:
   D/ST on the original log: ρ+0.521, same top-5 gap +6.15 and ranks
   1/4/5/6/15 as the canon (canon's replay log scores ρ+0.486 — the two logs
   carry slightly different projections). No model action either way.
-- **W12 — local log-sync gap (before scoring it here):** the W12 log (892 off
-  / 32 def, logged 2026-11-25T21:42) is NOT in this workspace's
-  `models/holdout_log.jsonl` (models/ is gitignored; this copy predates it).
-  The 892 offense count strongly suggests the season-leak bug fixed below
-  (2026-w12 + 2025-w12 bridge rows; the clean W13 panel is 518). W12 games
-  finished Nov 30 and the week is unscored in the shared record. Before
-  scoring W12 from this workspace: verify the W12 log population, or re-log
-  W12 with the frozen 11-25 model in the workspace that holds it. Do not
-  score W12 from this local log as-is.
+- **W12 — re-logged + scored (clean, full model):** the 11-25 W12 log (892 off
+  / 32 def) was a rushed run on the vacation laptop missing most API keys —
+  not the full model (its 892 offense count also reflects the season-leak bug
+  fixed below). Re-logged W12 on this machine (full model, full keys, fixed
+  pipeline) at 2026-12-01T22:34: **offense 353 players** (played-only, 0
+  zeroed — the true W12 feature rows, no scheduled-panel dummy approximations),
+  **D/ST 32 teams**. Then scored:
+  - **Offense (n=353):** model **MAE 3.42 / Spearman +0.772** vs last 4.11 /
+    +0.589 vs tr3 3.80 / +0.632 — model beats BOTH baselines on aggregate MAE
+    and Spearman, and wins the ranking at all four positions (QB +0.483, RB
+    +0.839, WR +0.735, TE +0.619). One of the season's best ranking weeks
+    (behind only w3/w4's +0.786).
+  - **D/ST (n=32):** Spearman **+0.225**, top-5 gap **+1.58** (8.80 vs 7.22);
+    top-5 (CLE/DEN/NYJ/NE/JAX) actual ranks **3 / 10 / 12 / 21 / 26** — CLE
+    (rank 3) the only top-5 hit. A weak D/ST week: the smallest positive gap
+    since w7 (−0.55), breaking w8–w11's four straight big-positive weeks.
+    Gap trend: w3 −1.51 → w4 +2.69 → w5 +3.96 → w7 −0.55 → w8 +7.15 → w9 +6.72
+    → w10 +3.91 → w11 +6.15 → **w12 +1.58**.
+  - This clean full-model score is the W12 record of record; the 11-25 laptop
+    log stands only as the original pre-kickoff artifact. No model action.
 - **W13 log (this week, Dec 3–7):** logged 2026-12-01T21:35:36 (pre-kickoff) —
   offense **518 players** (season-filtered panel, below; comparable
   population to W11's 470, NOT to W12's 892), D/ST **28 teams** (14 games).

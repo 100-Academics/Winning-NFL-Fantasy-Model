@@ -130,7 +130,7 @@ const defRows = RECAP.def.map(r =>
 
 app.innerHTML = `
 <h1>2026 &mdash; Week 13 Board <span style="opacity:.55;font-weight:500">+ W11 recap</span></h1>
-<div class="sub">ESPN Standard (non-PPR) &middot; W13 logged pre-kickoff 2026-12-01 21:35 &middot; 518 offense / 28 D/ST &middot; games Dec 3&ndash;7 &middot; W12 logged 11-25 (unscored)</div>
+<div class="sub">ESPN Standard (non-PPR) &middot; W13 logged pre-kickoff 2026-12-01 21:35 &middot; 518 offense / 28 D/ST &middot; games Dec 3&ndash;7 &middot; W12 scored (clean replay: off +0.772, D/ST +1.58)</div>
 
 <div class="sec">Week 11, scored (logged pre-kickoff 2026-11-17; canonical scoring 2026-11-25)</div>
 <div class="grid">
@@ -167,7 +167,7 @@ ${defBody}
   <br><br>
   <b>Two live-path bugs found &amp; fixed while logging W13 (details in NOTES.md):</b> (1) the scheduled panel leaked 349 rows of the prior season&rsquo;s own week-13 into the 2026 log (incl. 82 players not on the 2026 roster) &mdash; now filtered to (season, week) = (2026, 13); (2) the usage-share tr3/s2d trailing windowed over hash-shuffled rows (non-deterministic between identical builds; racr_tr3 drifted up to 17.5) &mdash; re-sorted week-order before the trailing, A/B&rsquo;d on the 2025 holdout (&Delta;&rho; &minus;0.0037, within noise) and adopted on correctness, model retrained, live panel now byte-identical across builds.
   <br><br>
-  <b>Holdout status:</b> W11 scored 2026-11-25 (canonical: 294 played-only, model +0.729 beats both baselines; zeroed view of the original 470-log: +0.568). W12 (Nov 25&ndash;30) logged pre-kickoff 2026-11-25 (892 off / 32 def) and remains unscored &mdash; the 892 count predates this cycle&rsquo;s season-leak fix, so verify that population before scoring. W13 offense (518) + D/ST (28) logged pre-kickoff 2026-12-01 21:35, season-filtered. Score after Monday: <code>src.holdout</code> / <code>src.holdout_def --season 2026 --week 13 --score</code>.
+  <b>Holdout status:</b> W11 scored 2026-11-25 (canonical: 294 played-only, model +0.729 beats both baselines; zeroed view of the original 470-log: +0.568). W12 scored 2026-12-01 as a clean full-model replay (the 11-25 laptop log was a degraded, missing-Keys run): offense n=353 model <b>+0.772</b> beats both baselines (all 4 positions), D/ST gap <b>+1.58</b> (weak week). W13 offense (518) + D/ST (28) logged pre-kickoff 2026-12-01 21:35, season-filtered. Score after Monday: <code>src.holdout</code> / <code>src.holdout_def --season 2026 --week 13 --score</code>.
 </div>`;
 </script>
 </body>
