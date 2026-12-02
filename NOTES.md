@@ -570,6 +570,90 @@ has been replaced. Diagnosis + fix, A/B'd so we don't redo it:
 - **Score after the games:** `uv run python -m src.holdout --season 2026 --week 12 --score`
   and `uv run python -m src.holdout_def --season 2026 --week 12 --score`.
 
+## Live 2026 holdout — W13 logged + live-path fixes; W11 zeroed view (2026-12-01)
+- **Context:** W13 (Dec 3–7) is this week; logged pre-kickoff 2026-12-01T21:35
+  (below). The W11/W12 records above (2026-11-25) are the shared canon; this
+  section reconciles against them and adds two live-path fixes found while
+  logging W13. The W12 log (892 offense, logged 11-25) predates those fixes.
+- **W11 — zeroed-inclusive view (original 2026-11-17 log, n=470):** scoring
+  the original log (470 players; 183 had no actuals and were zeroed) gives
+  model MAE 4.07 ρ+0.568 vs tr3 2.29 ρ+0.846 / last 2.82 ρ+0.776 — the model
+  loses to both baselines on THIS population. Not a contradiction with the
+  canon above (294 played-only replay: model +0.729, beats both): the 183
+  non-appearances sit exactly where persistence baselines (small last-game /
+  trailing values for a player who sat) beat the model (full expected points).
+  D/ST on the original log: ρ+0.521, same top-5 gap +6.15 and ranks
+  1/4/5/6/15 as the canon (canon's replay log scores ρ+0.486 — the two logs
+  carry slightly different projections). No model action either way.
+- **W12 — local log-sync gap (before scoring it here):** the W12 log (892 off
+  / 32 def, logged 2026-11-25T21:42) is NOT in this workspace's
+  `models/holdout_log.jsonl` (models/ is gitignored; this copy predates it).
+  The 892 offense count strongly suggests the season-leak bug fixed below
+  (2026-w12 + 2025-w12 bridge rows; the clean W13 panel is 518). W12 games
+  finished Nov 30 and the week is unscored in the shared record. Before
+  scoring W12 from this workspace: verify the W12 log population, or re-log
+  W12 with the frozen 11-25 model in the workspace that holds it. Do not
+  score W12 from this local log as-is.
+- **W13 log (this week, Dec 3–7):** logged 2026-12-01T21:35:36 (pre-kickoff) —
+  offense **518 players** (season-filtered panel, below; comparable
+  population to W11's 470, NOT to W12's 892), D/ST **28 teams** (14 games).
+  All 518 entries verified to match the final model's clean scheduled-panel
+  predictions exactly. Board: `notebooks/w13_board.html` +
+  `models/w13_board.json` (40 offense rows + 28 D/ST rows verified in-browser).
+  W13 D/ST top-5: DEN (10.0 imp, vs MIA — slate's weakest projected offense),
+  BUF (16.5, vs NE), TB (16.8, vs LAC), PHI (17.0, vs ARI), CIN (18.5, vs
+  CLE); sits: ATL (30.0 imp, vs DET — slate's strongest projected offense),
+  DAL (29.0, vs SEA), NYG (26.5, vs SF), MIA (26.5, vs DEN), NE (26.0, vs BUF).
+- **Two live-path bugs found & fixed while logging W13 (both correctness):**
+  1. **Season leak in the scheduled panel:** audit#3's bridge fix appends the
+     prior season's (2025) full player rows to the panel; the final
+     `week == W` filter also kept 2025's OWN week-W rows (for W13: 349 rows;
+     82 of them not on the 2026 roster at all) and logged them as 2026
+     players — the first W13 log had 867 entries / 600 unique players. Fixed:
+     filter to `(week == W) AND (season == 2026)` in `_build_scheduled_panel`.
+     Verified: the W13 panel is exactly 518 rows, all (2026, w13), and the
+     2026 rows' features are unchanged (bridge already consumed the prior rows
+     during feature building). **The 11-25 W12 log (892) predates this fix —
+     audit its population before scoring.**
+  2. **`_usage_trailing` windowed over scrambled row order** — the same bug
+     class audit#3 fixed for snap shares, missed for usage shares:
+     `load_usage` ends with `.sort().unique()`, and in polars 1.44 `unique()`
+     returns hash-ordered rows, so `target/air_yds/wopr/racr` tr3/s2d windowed
+     over 3 ARBITRARY weeks of the season, and values were non-deterministic
+     between identical panel builds (measured: two identical
+     `_build_scheduled_panel(2026, 13)` calls differed up to 17.5 in racr_tr3,
+     0.39 in wopr_tr3, 0.35 in air_yards_share_tr3, 0.17 in target_share_tr3).
+     Fixed: re-sort on (player_id, season, week) before the trailing — same
+     pattern as `_attach_snap_shares`/`_ngs_trailing`. Regression tests:
+     `tests/test_usage_order.py` (row-order invariance + exact prior-3-weeks
+     hand-check; both fail without the sort).
+  - **A/B (clean 2025 holdout; train 2016–23 / val 2024 / test 2025; 24-config
+    grid):** V0 scrambled (current) vs V1 week-sorted: pooled MAE 6.87→6.92
+    (+0.06), pooled ρ 0.7344→0.7307 (**−0.0037**, within the ±0.01 noise bar),
+    4/16 stats better in either direction; early-season (2025 wk1–4) mean ρ
+    0.516→0.502 (small slice, wider SE). **Adopted on correctness** (the
+    snap-order precedent, audit#3): V1 is the correct trailing semantics and
+    makes the live log deterministic. Complexity delta: −1 (one re-sort; same
+    feature set). Repro: `uv run python notebooks/_ab_usage_order.py` →
+    `models/ab_usage_order_report.json`.
+- **Shipped:** `src/features.py` (`_usage_trailing` re-sort), `src/holdout.py`
+  (season filter on the scheduled panel), `tests/test_usage_order.py`, model
+  retrained 2026-12-01 (2025 test 11/16 beat baseline — run-to-run variance
+  around audit#3's 12/16; pooled test numbers match the A/B's V1 arm exactly:
+  QB pass_yds 53.90, RB rush 16.78, WR rec 18.28, TE rec 12.92). Live-panel
+  determinism verified: two identical builds are now byte-identical on every
+  feature column. `features.parquet` rebuilt (66,219 rows; 8 usage columns
+  changed, nothing else — asserted in the A/B). W11 (11-17) and W12 (11-25)
+  logs predate all of these fixes — their logged projections stand as logged;
+  the fixes govern W13 onward. `tests/` full suite: 7 passed.
+- **Log repair:** the first W13 batch (867 entries @ 2026-12-01T20:54:58)
+  truncated (tail verified to be exactly that batch; 5,796 lines kept; backup
+  at `models/holdout_log.jsonl.bak_w13_batch`) and re-logged with the fixed
+  path → 518 entries @ 2026-12-01T21:35:36, cross-checked entry-by-entry.
+- **Score after Monday Dec 7:** `uv run python -m src.holdout --season 2026 --week 13 --score`
+  and `uv run python -m src.holdout_def --season 2026 --week 13 --score`
+  (W12 only after its log is verified/restored per above).
+
 ## Third-party audit #3 — live-path correctness fixes + NaN A/B (2026-11-19)
 
 A third-party LLM audited the model again (pasted as-is; focused on "two silent

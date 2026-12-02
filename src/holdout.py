@@ -270,8 +270,14 @@ def _build_scheduled_panel(season: int, week: int) -> pl.DataFrame:
                                  snaps=snaps,
                                  injuries=F.load_injury_reports(RAW_DIR))
 
-    # --- keep only the target-week rows
-    out = feat.filter(pl.col("week") == week)
+    # --- keep only the target-week rows of the TARGET SEASON. The prior-season
+    #     rows added above (for the bridge) include the prior season's OWN
+    #     week-13 rows, which a bare `week == 13` filter would keep and log as
+    #     2026 players (2026-12-01: the W13 log picked up 349 spurious
+    #     2025-w13 rows, incl. 82 players not on the 2026 roster). The bridge
+    #     already consumed them during feature building, so filtering them out
+    #     here is a pure log-set fix — the 2026 rows' features are unchanged.
+    out = feat.filter((pl.col("week") == week) & (pl.col("season") == season))
     return out
 
 

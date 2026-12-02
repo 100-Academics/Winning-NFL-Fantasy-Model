@@ -241,7 +241,14 @@ def load_usage(raw_dir: pathlib.Path = RAW_DIR) -> pl.DataFrame:
 
 
 def _usage_trailing(usage: pl.DataFrame) -> pl.DataFrame:
-    out = usage
+    # WINDOW ORDER MUST BE WEEK-SORTED within (player, season): polars `.over()`
+    # follows PHYSICAL row order, and load_usage ends with `.sort(...).unique(subset=...)`
+    # — in polars 1.44 `unique()` SCRAMBLES the sort (rows come back hash-ordered).
+    # Without this re-sort the "trailing" tr3/s2d window over arbitrary rows of the
+    # season, not the prior weeks, and the values are non-deterministic between
+    # identical builds (verified 2026-12-01: two identical panel calls differed in
+    # racr_tr3 by up to 17.5). Same fix as _attach_snap_shares / _ngs_trailing.
+    out = usage.sort(["player_id", "season", "week"])
     for c in USAGE_COLS:
         out = out.with_columns([
             _trailing(["player_id"], c, 3).alias(f"{c}_tr3"),
