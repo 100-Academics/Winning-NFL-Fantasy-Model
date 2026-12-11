@@ -736,6 +736,74 @@ has been replaced. Diagnosis + fix, A/B'd so we don't redo it:
   `uv run python -m src.holdout --season 2026 --week 13 --score` and
   `uv run python -m src.holdout_def --season 2026 --week 13 --score`.
 
+## Live 2026 holdout — W13 scored, W14 logged (2026-12-11)
+- **Context:** refreshed 2026 nflverse datasets (11/11 downloaded; `participation`
+  omitted since it caps at 2025) and rebuilt `panel.parquet` + `features.parquet`
+  (66,570 rows). Scored W13 (logged pre-kickoff 2026-12-02T02:43 with the
+  W13-fixed 93-feature model; games Dec 3–7), updated FantasyPros 2026 H2H
+  through W13 (`w11–w13` fetched), and logged W14 (games Dec 10–14). No model
+  retraining — frozen pre-2026 model stands.
+- **W13 offense (logged 373, pre-injury-report):**
+  - **Played-only (`n=285`, consistent population with W1–W12 on the live chart):**
+    model **MAE 3.99** / RMSE 5.5 / Spearman **+0.637** vs last 4.82 / 7.7 /
+    +0.552 vs trailing-3 4.13 / 6.2 / +0.647. Model **beats BOTH baselines on
+    MAE** (10 of 12 live weeks) and beats last-game on Spearman, trailing tr3 by
+    0.010 on Spearman because QB actuals were chaotic (Jayden Daniels 0.4 inj,
+    Penix 0.0, Prescott 9.8 vs Kedon Slovis 23.4, Cam Ward 26.1, Mariota 21.5;
+    QB Spearman −0.085). RB led (+0.762, MAE 3.58 vs 5.51 / 4.32); top picks
+    Gibbs 18.5, CMC 19.8, Irving 17.8, Chase 17.2, Lamb 15.9, Kittle 11.8 hit,
+    while top QBs/TEs stumbled (Burrow 10.2, Daniels 0.4, LaPorta 2.3).
+  - **Zeroed-inclusive (`n=373`, `n_zeroed=88` via `src.holdout --score`):**
+    model MAE **3.91** / +0.590 vs last 3.68 / +0.688 vs tr3 3.15 / +0.779.
+    Model loses on this slice because logging at 2026-12-02T02:43 preceded Wed–Sun
+    injury reports and inactive lists: 8 players were later ruled `Out`/`INA`
+    (Tyler Shough 15.2, Cam Skattebo 11.7, MarShawn Lloyd 10.6, Colston Loveland
+    7.7, Dallas Goedert 7.4, Brenton Strange 6.3, Jadarian Price 6.1, Bam Knight
+    6.0), 3 went `RES` (Lock, Gainwell, Watson), plus inactive backup QBs
+    (Mac Jones, Uiagalelei, Bagent, Murray, etc.) took 0 snaps while baselines
+    already projected ~0 for players who hadn't played recently. Repro for the
+    consistent played-only chart entry: `uv run python notebooks/_w13_played_only.py`.
+- **W13 D/ST (`n=28`):** Spearman **+0.502** (2nd best of season behind W9's
+  +0.630), **top-5 gap +2.45** (top-5 mean 8.80 vs rest 6.35); top-5
+  DEN/BUF/TB/PHI/CIN landed actual ranks **7 / 16 / 4 / 5 / 24** (TB 13.0, PHI
+  13.0, DEN 11.0; BUF 5.0, CIN 2.0). **6 straight positive-gap weeks:** w8 +7.15
+  → w9 +6.72 → w10 +3.91 → w11 +6.15 → w12 +1.58 → **w13 +2.45**.
+- **W11–W13 FantasyPros 2026 head-to-head (`w1–w5, w7–w13`, `n=476`):**
+  fetched W11–W13 boards via `src.fetch_fantasypros` and re-ran
+  `notebooks/_fp_2026_scoreboard.py`:
+  - W11: MAE ours **4.59** vs FP 4.64, Spearman **+0.666** vs +0.645 (we win).
+  - W12: MAE ours 5.95 vs **5.81**, Spearman +0.563 vs **+0.589** (FP edges).
+  - W13: MAE ours 6.10 vs **5.56**, Spearman +0.201 vs **+0.332** (FP wins).
+  - Pooled (12 weeks, `n=476`): points MAE **5.93 vs 6.00** (win 3/4 pos:
+    QB/RB/TE), Spearman **+0.524 vs +0.519** (win 2/4 pos: QB/TE), RMSE
+    7.48 vs **7.43**, top-5 decision **3/4 pos** (RB/WR/TE). Goodness battery
+    (`notebooks/_goodness_battery.py`, `n=3,886`): top-1 actuals QB 24.16 vs
+    21.20/18.29, RB 21.84 vs 11.73/11.70, WR 12.23 vs 11.46/11.16, TE 10.25 vs
+    6.67/6.19; W13 flex top-10 11.32 vs 9.84/10.77.
+- **W14 logged (this week, Dec 10–14):** logged `2026-12-11T00:25:50` — offense
+  **435 players** (QB 59, RB 106, WR 165, TE 105; ARI/DAL on bye; Lamar Jackson
+  `RES` dropped), D/ST **30 teams** (15 games).
+  - **Timing note:** MIN @ NE (10–9) kicked off Thursday Dec 10 20:15 ET ~4h
+    before logging. `_target_week_fully_played` triggered the scheduled-panel
+    fallback cleanly, using strictly `week < 14` features and pre-game Vegas
+    lines; all 14 Sunday/Monday games (Dec 13–14) are pre-kickoff (logged
+    prior to Friday/Sunday final Out designations).
+  - **Board (`notebooks/w14_board.html` + `models/w14_board.json`):**
+    QB1 Purdy 19.7, Daniels 19.6, Goff 19.4, Williams 19.0, Allen 18.4;
+    RB1 Gibbs 21.2, Hubbard 17.5, McCaffrey 17.5, Walker 16.0, Taylor 15.3;
+    WR1 St. Brown 13.5, Chase 13.0, McMillan 10.9, Smith-Njigba 10.5, Watson 10.4;
+    TE1 LaPorta 11.6, Kelce 9.5, Kittle 9.3, Kraft 8.7, Fannin Jr. 8.3;
+    D/ST top-5: **CHI (12.5 imp, vs MIA), SEA (15.5, vs NYG), JAX (16.0, vs PIT),
+    CLE (16.2, vs ATL), MIN (17.5, vs NE)**; sits: TEN (31.5, vs DET), MIA (28.0,
+    vs CHI), GB (26.5, vs BUF), LA (26.0, vs SF), NO (25.5, vs CAR).
+- **Docs & charts updated:** `docs/mae_vs_baselines.png` (93-feat model, 12/16,
+  left margin widened for `passing_interceptions`), `docs/holdout_2026.png`
+  (W1–W13, 10/12), `docs/fantasypros_2026.png` (`w1–w5, w7–w13`),
+  `docs/week14_board.png` + `docs/week14_board_hero.png`,
+  `notebooks/fp_2026_scoreboard.html`, `README.md`, `docs/RESULTS.md`.
+- **Score after Monday Dec 14:** `uv run python -m src.holdout --season 2026 --week 14 --score`
+  and `uv run python -m src.holdout_def --season 2026 --week 14 --score`.
+
 ## Third-party audit #3 — live-path correctness fixes + NaN A/B (2026-11-19)
 
 A third-party LLM audited the model again (pasted as-is; focused on "two silent

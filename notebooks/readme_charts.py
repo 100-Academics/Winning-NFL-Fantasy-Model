@@ -100,7 +100,7 @@ def chart_holdout(report: dict):
     _head(fig, f"Beats both naive baselines on {sum(1 for r in rows if r['beats'])} of {n} stats",
           "Clean 2025 holdout — the model was never fit on 2025.  "
           "MAE (lower is better), sorted by the size of the edge.")
-    gs = fig.add_gridspec(1, 2, left=0.10, right=0.985, top=0.85, bottom=0.10,
+    gs = fig.add_gridspec(1, 2, left=0.145, right=0.985, top=0.85, bottom=0.10,
                           wspace=0.22, width_ratios=[1.35, 1.0])
 
     # ---- left: MAE comparison -------------------------------------------
@@ -212,6 +212,23 @@ def chart_live(holdout: dict):
 # ======================================================================
 # Chart 3 — live 2026 head-to-head vs the FantasyPros consensus
 # ======================================================================
+def _format_weeks(weeks: list[int]) -> str:
+    """Format sorted week ints into compact ranges like 'w1–w5, w7–w13'."""
+    if not weeks:
+        return ""
+    wks = sorted(set(weeks))
+    runs: list[tuple[int, int]] = []
+    start = prev = wks[0]
+    for w in wks[1:]:
+        if w == prev + 1:
+            prev = w
+        else:
+            runs.append((start, prev))
+            start = prev = w
+    runs.append((start, prev))
+    return ", ".join(f"w{a}" if a == b else f"w{a}\u2013w{b}" for a, b in runs)
+
+
 def chart_fantasypros(fp: dict):
     pos = fp["per_position"]
     order = ["QB", "RB", "WR", "TE"]
@@ -228,9 +245,10 @@ def chart_fantasypros(fp: dict):
             "win_rho": d["points_ours"]["spearman"] > d["points_fp"]["spearman"],
         })
     n_win = sum(1 for r in data if r["win_mae"])
+    wks_lbl = _format_weeks(fp.get("weeks", []))
     fig = plt.figure(figsize=(12.2, 6.3))
     _head(fig, f"Beats the FantasyPros consensus on {n_win} of {len(data)} positions",
-          "Live 2026 OOS (w1–w5, w7–w10) · top-10/position head-to-head · "
+          f"Live 2026 OOS ({wks_lbl}) · top-10/position head-to-head · "
           "ESPN Standard (non-PPR) · dimmed = we trail")
     gs = fig.add_gridspec(1, 2, left=0.075, right=0.975, top=0.79, bottom=0.17,
                           wspace=0.20)

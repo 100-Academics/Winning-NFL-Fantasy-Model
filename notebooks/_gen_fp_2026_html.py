@@ -61,8 +61,9 @@ cards = [
      pp["ours"]["rmse"] < pp["fp"]["rmse"], w["points_rmse"]),
     ("Spearman", f'{pp["ours"]["spearman"]:+.3f}', f'{pp["fp"]["spearman"]:+.3f}',
      pp["ours"]["spearman"] > pp["fp"]["spearman"], w["spearman"]),
-    (f"top{TOPK} decision", "3/4", "1/4",
-     w[f"top{TOPK}_decision"] == "3/4", w[f"top{TOPK}_decision"]),
+    (f"top{TOPK} decision", w[f"top{TOPK}_decision"],
+     f"{4 - int(w[f'top{TOPK}_decision'].split('/')[0])}/4",
+     int(w[f"top{TOPK}_decision"].split("/")[0]) >= 3, w[f"top{TOPK}_decision"]),
 ]
 card_html = ""
 for label, o, f, win, tally in cards:
@@ -90,6 +91,12 @@ for key in sorted(weeks):
         f'<div class="wk-win">{badge(win)}</div></div>')
 
 weeks_list = ", ".join(f"w{w}" for w in rep["weeks"])
+
+n_wk = len(weeks)
+mae_wins = sum(1 for v in weeks.values() if v["ours_mae"] < v["fp_mae"])
+rho_wins = sum(1 for v in weeks.values() if v["ours_rho"] > v["fp_rho"])
+trail_pos = [p for p in POS_ORDER if p in pos and not pos[p]["we_win_mae"]]
+trail_note = f"{', '.join(trail_pos)} is where we trail on MAE." if trail_pos else "All positions lead on MAE."
 
 html_doc = f"""<!doctype html>
 <html><head><meta charset="utf-8"><title>2026 live head-to-head vs FantasyPros</title>
@@ -138,9 +145,9 @@ html_doc = f"""<!doctype html>
 </style></head><body>
   <h1>2026 live head-to-head — our model vs the FantasyPros consensus</h1>
   <p class="sub-h">Scored live weeks {weeks_list} (the only true OOS for the shipped model) · ESPN Standard (non-PPR) · n={rep['n_player_weeks']} player-weeks</p>
-  <div class="headline">We beat the consensus on the live 2026 weeks: pooled points <b>MAE 6.05 vs 6.22</b>,
-  <b>Spearman +0.534 vs +0.512</b>, winning <b>3 of 4 positions</b> on points MAE/RMSE/Spearman.
-  Modest but real — the edge is on signal/quality, not a blowout. WR is the one position we trail.</div>
+  <div class="headline">We beat the consensus on the live 2026 weeks: pooled points <b>MAE {pp['ours']['mae']:.2f} vs {pp['fp']['mae']:.2f}</b>,
+  <b>Spearman {pp['ours']['spearman']:+.3f} vs {pp['fp']['spearman']:+.3f}</b>, winning <b>{w['points_mae']} positions</b> on points MAE and <b>{w[f'top{TOPK}_decision']}</b> on top-{TOPK} decision value.
+  Modest but real — the edge is on signal/quality, not a blowout. {trail_note}</div>
 
   <div class="cards">{card_html}</div>
 
@@ -158,8 +165,7 @@ html_doc = f"""<!doctype html>
   compared against our logged pre-kickoff predictions (the clean live record) on the overlapping players;
   actuals from <code>features.parquet</code>. Both sides are pre-week commitments.
   <b>Caveats:</b> the FP free tier caps at top-10/position, so this is a top-10 head-to-head, not a full-roster
-  one; single weeks are noisy (we win 6 of 9 on MAE, 6 of 9 on Spearman); WR is the one position where we trail
-  on every metric, and QB top-{TOPK} is a near-tie. Repro: <code>uv run python notebooks/_fp_2026_scoreboard.py</code>.</div>
+  one; single weeks are noisy (we win {mae_wins} of {n_wk} on MAE, {rho_wins} of {n_wk} on Spearman); {trail_note} Repro: <code>uv run python notebooks/_fp_2026_scoreboard.py</code>.</div>
 </body></html>"""
 
 out = ROOT / "notebooks" / "fp_2026_scoreboard.html"

@@ -6,9 +6,9 @@ Per-player weekly NFL fantasy stat projection (passing / rushing / receiving com
 [![pandas + scikit-learn](https://img.shields.io/badge/stack-pandas%20%7C%20scikit--learn-0969da?style=flat-square)](pyproject.toml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-1a7f37?style=flat-square)](LICENSE)
 
-<img alt="Week 13, 2026 board, hero view" src="docs/week13_board_hero.png" width="840">
+<img alt="Week 14, 2026 board, hero view" src="docs/week14_board_hero.png" width="840">
 
-Live Week 13, 2026 board (top of the board; W13 logged pre-kickoff, games Dec 3–7). Full board: all 10 positions + the 28-team D/ST, with charts and methodology: [docs/RESULTS.md](docs/RESULTS.md).
+Live Week 14, 2026 board (top of the board; W14 logged 2026-12-11 00:25, pre-kickoff for the 14 Sun/Mon games Dec 13–14, after TNF MIN @ NE). Full board: all 4 offensive positions + the 30-team D/ST, with charts and methodology: [docs/RESULTS.md](docs/RESULTS.md).
 
 ## Highlights
 
@@ -55,24 +55,24 @@ models/calibration_report.json       # signed bias per position + by predicted d
 ## Benchmarks
 
 > [!NOTE]
-> Numbers below are the verified runs re-executed 2026-11-25 on the cached holdouts. Every per-player model is fit on **2016–2023** and validated on **2024**; the clean holdout is **2025** (the model is never fit on 2025) and **2026 is the live out-of-sample season** (logged pre-kickoff, scored after the games). Baselines are the **last-game** and **trailing-3-game** averages on the same weeks and same players. Selection metric is **per-stat MAE and Spearman rank correlation**: MAE alone hides the systematic over/under-projection that distorts flex and start/sit. Re-run `src.bench`, `src.calibrate`, and the holdout scorers after any model change.
+> Numbers below are from `models/eval_report.json` (93-feature model retrained 2026-12-02) and the live 2026 holdouts scored through W13. Every per-player model is fit on **2016–2023** and validated on **2024**; the clean holdout is **2025** (the model is never fit on 2025) and **2026 is the live out-of-sample season** (logged pre-kickoff, scored after the games). Baselines are the **last-game** and **trailing-3-game** averages on the same weeks and same players. Selection metric is **per-stat MAE and Spearman rank correlation**: MAE alone hides the systematic over/under-projection that distorts flex and start/sit. Re-run `src.bench`, `src.calibrate`, and the holdout scorers after any model change.
 
 ### Per-stat components (2025 clean holdout)
 
 | Stat | Model MAE | last-game MAE | trailing-3 MAE | Spearman ρ |
 | --- | ---: | ---: | ---: | ---: |
-| QB passing yards | **53.9** | 81.0 | 75.5 | 0.61 |
-| QB passing TDs | **0.78** | 1.1 | 0.94 | 0.50 |
-| RB rushing yards | **16.8** | 23.5 | 20.5 | **0.79** |
+| QB passing yards | **53.0** | 81.0 | 75.5 | 0.62 |
+| QB passing TDs | **0.79** | 1.1 | 0.94 | 0.50 |
+| RB rushing yards | **16.7** | 23.5 | 20.5 | **0.80** |
 | RB rushing TDs | **0.32** | 0.35 | 0.32 | 0.39 |
-| RB receptions | **1.04** | 1.2 | 1.05 | 0.63 |
-| RB receiving yards | 9.9 | 11.3 | 9.8 | 0.55 |
+| RB receptions | **1.03** | 1.2 | 1.05 | 0.64 |
+| RB receiving yards | **9.8** | 11.3 | 9.8 | 0.56 |
 | WR receptions | **1.11** | 1.6 | 1.44 | 0.77 |
 | WR receiving yards | **18.3** | 24.5 | 21.8 | 0.71 |
-| TE receptions | **0.99** | 1.6 | 1.33 | 0.73 |
+| TE receptions | **0.98** | 1.6 | 1.33 | 0.74 |
 | TE receiving yards | **12.9** | 18.5 | 15.8 | 0.69 |
 
-11 of the 16 stat models beat *both* naive baselines on MAE; the edge is largest on the headline yardage (QB passing 53.9 vs 81.0 / 75.5). The 5 that don't win are the ultra-sparse TD counts (QB rushing TD and the RB/WR/TE receiving TDs) plus RB receiving yards, where "last week was 0" or a flat prior is a strong null. Spearman rank correlation is positive on all 16 stats. Full per-stat breakdown in `models/eval_report.json`.
+12 of the 16 stat models beat *both* naive baselines on MAE; the edge is largest on the headline yardage (QB passing 53.0 vs 81.0 / 75.5). The 4 that don't win are the ultra-sparse TD counts (QB rushing TD and the RB/WR/TE receiving TDs), where "last week was 0" or a flat prior is a strong null. Spearman rank correlation is positive on all 16 stats. Full per-stat breakdown in `models/eval_report.json`.
 
 ### Live 2026: weekly pooled points MAE vs baselines
 
@@ -89,19 +89,20 @@ models/calibration_report.json       # signed bias per position + by predicted d
 | W10 | 299 | **3.46** | 4.66 | 4.08 |
 | W11 | 294 | **3.01** | 4.61 | 3.76 |
 | W12 | 353 | **3.42** | 4.11 | 3.80 |
+| W13 | 285 | **3.99** | 4.82 | 4.13 |
 
-Beats both baselines on MAE in **9 of 11** scored weeks (W7 and W8 are the two losses, both to trailing-3). It also produces a real ranking (Spearman **0.67–0.77** against actuals per position) while the naive baselines are a single constant for every player and so rank nothing at all.
+Beats both baselines on MAE in **10 of 12** scored weeks on the consistent played-only population (W7 and W8 are the two losses, both to trailing-3). Note: on W13's full pre-injury-report log including 88 zeroed non-appearances (`n=373`), model MAE is 3.91 (`+0.590`) vs last 3.68 (`+0.688`) / trailing-3 3.15 (`+0.779`). Played-only Spearman across W1–W13 runs **0.64–0.77** against actuals while the naive baselines are a single constant for every player in week 1 and trail every week on the full season.
 
 ### Live 2026: head-to-head vs the FantasyPros consensus
 
 | Position | Our MAE | FP MAE | Our Spearman | FP Spearman |
 | --- | ---: | ---: | ---: | ---: |
-| QB | **5.98** | 6.37 | **+0.45** | +0.37 |
-| RB | **6.66** | 6.98 | **+0.30** | +0.30 |
-| WR | 6.96 | **6.71** | 0.12 | **+0.14** |
-| TE | **4.63** | 4.85 | **+0.32** | +0.21 |
+| QB | **6.12** | 6.43 | **+0.35** | +0.32 |
+| RB | **6.60** | 6.72 | +0.27 | **+0.31** |
+| WR | 6.57 | **6.32** | +0.08 | **+0.12** |
+| TE | **4.42** | 4.56 | **+0.28** | +0.25 |
 
-Pooled across the field: points MAE **6.05 vs 6.22**, RMSE **7.57 vs 7.61**, Spearman **+0.534 vs +0.512**. We win 3 of 4 positions on accuracy and ranking (WR is the one we trail). n = 358 player-weeks, ESPN Standard (non-PPR); the FP free tier caps at top-10 per position, so this is a top-10 head-to-head, not a full-roster one, and the opponent is an aggregate of expert projections, not a single pick.
+Pooled across the field (`w1–w5, w7–w13`): points MAE **5.93 vs 6.00**, RMSE 7.48 vs **7.43**, Spearman **+0.524 vs +0.519**. We win 3 of 4 positions on points MAE and top-5 decision (WR is the one we trail on MAE; RB and WR on Spearman). n = 476 player-weeks, ESPN Standard (non-PPR); the FP free tier caps at top-10 per position, so this is a top-10 head-to-head, not a full-roster one, and the opponent is an aggregate of expert projections, not a single pick.
 
 ### D/ST: matchup, not team quality
 
